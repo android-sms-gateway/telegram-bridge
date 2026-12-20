@@ -102,7 +102,7 @@ What it does:
 
 ### Run with Docker
 
-The published image is `ghcr.io/android-sms-gateway/telegram-bridge`, built for `linux/amd64` and `linux/arm64` and tagged with the release (`latest`, `v0.0.3`, `v0.0`, `v0`).
+The published image is `ghcr.io/android-sms-gateway/telegram-bridge`, built for `linux/amd64` and `linux/arm64` and tagged with the release tag plus `v<major>`, `v<major>.<minor>`, and `latest` (for a `v0.1.0` release: `v0.1.0`, `v0`, `v0.1`, `latest`).
 
 1. Create your configuration file and fill in the values.
    ```sh

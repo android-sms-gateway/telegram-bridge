@@ -12,7 +12,7 @@ import (
 
 // startText describes the bridge when a user interacts with the bot.
 const startText = "Telegram bridge for SMSGate is connected. " +
-	"Messages received from your SMSGate webhooks will be forwarded to this chat. " +
+	"Messages received from your SMSGate webhooks will be forwarded to the configured chat. " +
 	"Reply to a forwarded message and your answer is sent back as an SMS to the original sender."
 
 // Handler answers the /start command.
