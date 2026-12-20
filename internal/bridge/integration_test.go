@@ -455,6 +455,30 @@ func TestHandleReply_StartAsReplyGoesToStartRoute(t *testing.T) {
 	}
 }
 
+// TestStart_ReplyNamesConfiguredChat pins the /start wording to the configured
+// forward target. Forwarding delivers to bridge.Config.ChatID, not to the chat
+// that happened to receive /start, so the reply must not promise "this chat".
+func TestStart_ReplyNamesConfiguredChat(t *testing.T) {
+	t.Parallel()
+
+	f := newHandlerFixture(t, []int64{testAllowedID}, queued())
+	f.deliver(t, plainMessageJSON(testAllowedID, "/start"))
+
+	waitFor(t, func() bool {
+		return f.telegram.count() >= 1 &&
+			strings.Contains(f.telegram.last().Text, "Telegram bridge for SMSGate")
+	}, "the /start answer")
+
+	text := f.telegram.last().Text
+	if !strings.Contains(text, "forwarded to the configured chat") {
+		t.Fatalf("start reply = %q, want it to say messages go to the configured chat", text)
+	}
+
+	if strings.Contains(text, "this chat") {
+		t.Fatalf("start reply = %q, must not promise delivery to the current chat", text)
+	}
+}
+
 // TestHandleReply_SendFailure asserts a refused send is reported in chat without
 // leaking the server response, the API credentials or the API address, and that
 // the handler stays up for the next update.

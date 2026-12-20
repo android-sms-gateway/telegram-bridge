@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Fixed the `/start` reply, which claimed messages would be forwarded to "this
+  chat" even when the forward target is a different chat; it now names the
+  configured chat.
+
+## [0.1.0] - 2026-11-21
+
 ### New Features
 
 #### Telegram replies
