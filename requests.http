@@ -58,7 +58,7 @@ GET {{baseURL}}/metrics HTTP/1.1
 # body matches the SMSGate app webhook envelope (event sms:received). The
 # envelope identifiers (id, webhookId, deviceId) are logged with each delivery;
 # payload.sender (or the deprecated payload.phoneNumber) and payload.message
-# are forwarded to Telegram. Any other event type (for example sms:sent) is
+# are forwarded to Telegram. Any other event type (for example message:sent) is
 # rejected with 400, and a body without an event field is rejected as well.
 #
 # The envelope id is required. Deliveries are de-duplicated by webhookId + id,
