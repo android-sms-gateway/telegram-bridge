@@ -836,6 +836,28 @@ func TestReply_EmptyText(t *testing.T) {
 	}
 }
 
+// TestReply_EmptyTextUnmappedTarget asserts the mapping resolves before the
+// empty-text gate: a textless reply to a message the bridge never forwarded (a
+// service message such as a pin, or a photo reply to unrelated chat traffic) is
+// reported as an unroutable target, not as a missing SMS text. The operator is
+// only asked for text when there is a forwarded sender to send it to.
+func TestReply_EmptyTextUnmappedTarget(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t, queued())
+
+	got := f.service.Reply(context.Background(), answer(""))
+
+	want := bridge.Outcome{Kind: bridge.OutcomeNotForwarded, Phone: "", MessageID: ""}
+	if got != want {
+		t.Fatalf("Reply() outcome = %+v, want %+v", got, want)
+	}
+
+	if n := f.sms.count(); n != 0 {
+		t.Fatalf("sms sends = %d, want 0", n)
+	}
+}
+
 // TestReply_UnresolvableTarget asserts a reply to a message the bridge did not
 // forward is reported as an unroutable target and never queued. An expired
 // mapping reaches the same outcome through the store's ErrMappingNotFound,

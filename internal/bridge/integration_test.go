@@ -525,28 +525,36 @@ func TestHandleReply_SendFailure(t *testing.T) {
 	waitFor(t, func() bool { return f.telegram.count() == 2 }, "the answer to the next update")
 }
 
-// TestHandleReply_IgnoresOtherMessages asserts the route never queues an SMS for
-// traffic that is not an answer to a forwarded bubble, and asks for text when a
-// reply carries none.
+// TestHandleReply_IgnoresOtherMessages asserts the route never queues an SMS
+// for traffic that is not an answer to a forwarded bubble, and stays silent
+// for a reply that carries no text: a textless update has nothing to send, so
+// it is dropped like every other non-answer instead of being answered with a
+// hint. The /start control proves the dispatcher consumed the update under
+// test before the counts are read.
 func TestHandleReply_IgnoresOtherMessages(t *testing.T) {
 	t.Parallel()
 
-	t.Run("reply without text is answered with a hint", func(t *testing.T) {
+	t.Run("reply without text is dropped silently", func(t *testing.T) {
 		t.Parallel()
 
 		f := newHandlerFixture(t, []int64{testAllowedID}, queued())
 		f.storeMapping(t)
 
 		f.deliver(t, mediaReplyJSON(testAllowedID))
+		f.deliver(t, plainMessageJSON(testAllowedID, "/start"))
 
-		waitFor(t, func() bool { return f.telegram.count() == 1 }, "the text hint")
+		waitFor(t, func() bool {
+			return f.telegram.count() >= 1 &&
+				strings.Contains(f.telegram.last().Text, "Telegram bridge for SMSGate")
+		}, "the /start control answer")
+		time.Sleep(graceInterval)
 
 		if got := f.sms.count(); got != 0 {
 			t.Fatalf("sms sends = %d, want 0", got)
 		}
 
-		if ack := f.telegram.last(); !strings.Contains(ack.Text, "with text") {
-			t.Fatalf("reply = %q, want the text hint", ack.Text)
+		if got := f.telegram.count(); got != 1 {
+			t.Fatalf("chat messages = %d, want 1 (only the /start control)", got)
 		}
 	})
 
@@ -556,13 +564,18 @@ func TestHandleReply_IgnoresOtherMessages(t *testing.T) {
 		f := newHandlerFixture(t, []int64{testAllowedID}, queued())
 		f.storeMapping(t)
 
-		// The plain message must produce nothing at all. The media reply that
-		// follows is the observable event that proves the handler is alive, and
-		// it is the only message the chat may end up with.
+		// The plain message must produce nothing at all, and the textless
+		// reply after it must not answer either. The /start control that
+		// follows is the observable event that proves the handler is alive,
+		// and it is the only message the chat may end up with.
 		f.deliver(t, plainMessageJSON(testAllowedID, "hello"))
 		f.deliver(t, mediaReplyJSON(testAllowedID))
+		f.deliver(t, plainMessageJSON(testAllowedID, "/start"))
 
-		waitFor(t, func() bool { return f.telegram.count() >= 1 }, "the text hint")
+		waitFor(t, func() bool {
+			return f.telegram.count() >= 1 &&
+				strings.Contains(f.telegram.last().Text, "Telegram bridge for SMSGate")
+		}, "the /start control answer")
 		time.Sleep(graceInterval)
 
 		if got := f.sms.count(); got != 0 {
@@ -570,7 +583,7 @@ func TestHandleReply_IgnoresOtherMessages(t *testing.T) {
 		}
 
 		if got := f.telegram.count(); got != 1 {
-			t.Fatalf("chat messages = %d, want 1 (only the hint)", got)
+			t.Fatalf("chat messages = %d, want 1 (only the /start control)", got)
 		}
 	})
 }

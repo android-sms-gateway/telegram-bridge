@@ -86,7 +86,7 @@ func New(service *bridge.Service, cfg config.Config) handler.Handler {
 
 // Register registers the reply route on the shared router.
 //
-// The route is narrowed three times, and all three narrowings happen here,
+// The route is narrowed four times, and all four narrowings happen here,
 // while the route is being registered, not in the handler body:
 //
 //   - the shape: only a message that answers another message reaches
@@ -98,13 +98,21 @@ func New(service *bridge.Service, cfg config.Config) handler.Handler {
 //     handler answers it no matter which of the two routes the handlers group
 //     delivers first. telegohandler runs the first matching route only, and fx
 //     does not guarantee the order of a value group, so registration order must
-//     not decide whether a command leaves as an SMS.
+//     not decide whether a command leaves as an SMS;
+//   - the text: only a message carrying text reaches handleReply. A reply
+//     without text has nothing to send, and the service messages Telegram
+//     posts for chat actions (a pin, for one) are textless by construction;
+//     when the pinned message was itself a reply, the service message carries
+//     reply_to_message too, so without this narrowing it would be answered as
+//     an empty reply. Textless updates are dropped silently, exactly like an
+//     unauthorized one.
 func (h *Handler) Register(router *telegofx.Router) {
 	router.Handle(
 		h.handleReply,
 		predicates.MessageWithReplyToMessage(),
 		h.allowed.Match,
 		th.Not(th.CommandEqual("start")),
+		th.AnyMessageWithText(),
 	)
 }
 

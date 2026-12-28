@@ -142,13 +142,17 @@ func (s *Service) Forward(ctx context.Context, phoneNumber, message string) ([]F
 // Who may write such an answer is not decided in this package: the route of
 // internal/bot that calls Reply filters the updates by Telegram sender while it
 // is being registered, so an unauthorized one never arrives here. What is left
-// are two gates in front of a send, each fail-closed: a reply without text
-// never reaches the store or the SMSGate API, and a reply whose replied-to
-// message does not resolve to a sender is never queued. Reply reports what
-// happened as a typed Outcome and logs the internal reason for a failure, so an
-// error, a URL or a credential can never leave this package: the telego adapter
-// in internal/bot/handlers/reply only ever learns which of the five outcomes
-// happened, and on success the recipient and the id the server assigned.
+// are two gates in front of a send, each fail-closed, applied in the order
+// below: a reply whose replied-to message does not resolve to a sender is
+// never queued, and a reply without text never reaches the SMSGate API. The
+// mapping is resolved first, so a textless reply to a message the bridge never
+// forwarded is reported as an unroutable target rather than as a missing text:
+// the operator is only prompted for text when there is a sender to send it to.
+// Reply reports what happened as a typed Outcome and logs the internal reason
+// for a failure, so an error, a URL or a credential can never leave this
+// package: the telego adapter in internal/bot/handlers/reply only ever learns
+// which of the five outcomes happened, and on success the recipient and the id
+// the server assigned.
 
 // Reply runs the reply path for one answer typed in Telegram and reports what
 // happened.
@@ -158,23 +162,25 @@ func (s *Service) Forward(ctx context.Context, phoneNumber, message string) ([]F
 // caller would have to know which of the two a Send refers to.
 //
 // The gates are applied in a fixed order, each of them fail-closed: a reply
-// without text never reaches the store or the SMSGate API, and a reply whose
-// replied-to message does not resolve to a sender is never queued.
+// whose replied-to message does not resolve to a sender is never queued, and
+// a reply without text never reaches the SMSGate API. Resolving first is what
+// makes a textless reply to an unrelated message report the unroutable target
+// instead of asking for text the bridge could never deliver.
 //
 // Every branch returns an outcome and never an error: the cause of a failure is
 // logged here, because the caller renders a fixed sentence and must not be able
 // to write an internal reason into the chat.
 func (s *Service) Reply(ctx context.Context, in Answer) Outcome {
-	if in.Text == "" {
-		return Outcome{Kind: OutcomeEmptyText, Phone: "", MessageID: ""}
-	}
-
 	mapping, err := s.storeSvc.Resolve(ctx, store.MessageRef{
 		ChatID:    in.ChatID,
 		MessageID: in.ReplyToMessageID,
 	})
 	if err != nil {
 		return s.lookupFailed(in, err)
+	}
+
+	if in.Text == "" {
+		return Outcome{Kind: OutcomeEmptyText, Phone: "", MessageID: ""}
 	}
 
 	return s.queue(ctx, mapping.Phone, in.Text)
