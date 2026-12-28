@@ -6,9 +6,29 @@ All notable changes to this project are documented in this file.
 
 ### Bug Fixes
 
+- **Textless replies are ignored** — a reply without text (a photo reply, or a
+  Telegram service message such as a chat pin that carries a
+  `reply_to_message`) is now dropped silently instead of being answered with a
+  hint, and a textless reply to a message the bridge never forwarded is
+  reported as an unroutable target rather than a missing text: the reply
+  target is resolved before the empty-text gate.
+
+### Maintenance
+
+- Dependency update: `github.com/go-openapi/swag/yamlutils` 0.27.0 → 0.27.1
+  (indirect).
+
+## [0.1.1] - 2026-12-22
+
+### Bug Fixes
+
 - Fixed the `/start` reply, which claimed messages would be forwarded to "this
   chat" even when the forward target is a different chat; it now names the
   configured chat.
+
+### Maintenance
+
+- CI: run the `pt-labels` workflow on `pull_request` events.
 
 ## [0.1.0] - 2026-11-21
 

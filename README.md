@@ -263,7 +263,7 @@ Reply with text to the Telegram message that carried the SMS. The service resolv
 
 * Only users whose numeric Telegram ids are in `BOT__ALLOWED_USER_IDS` may drive replies. An empty allowlist is fail-closed: replies are filtered out before they reach the bridge, and a warning naming the key is logged at startup. `/start` is unaffected and answers any user.
 * The reply path needs SMSGate API access: `SMSGATE__BASE_URL`, `SMSGATE__USERNAME` and `SMSGATE__PASSWORD`. Forwarding keeps working without them — only replies fail.
-* A reply only resolves while the mapping is present (7 days) and the message was forwarded by this service. A reply without text, for example a photo, is rejected.
+* A reply only resolves while the mapping is present (7 days) and the message was forwarded by this service. A reply without text, for example a photo, is ignored silently.
 * Mappings live in the bbolt file at `STORAGE__URL`, so preserve that file across restarts to keep replies routable.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
